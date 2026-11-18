@@ -803,3 +803,6 @@ body.adwad-index{--adwad-gap:40px}
 #modernbb #main-content > div[style*="clear:both"]:has(> div[align="center"]){display:flex;justify-content:center;padding:24px;background:var(--adwad-row);border-radius:var(--adwad-radius-md)}
 #modernbb #main-content > div[style*="clear:both"]:has(> div[align="center"]) table,
 #modernbb #main-content > div[style*="clear:both"]:has(> div[align="center"]) td{padding:0 !important;margin:0 !important}
+/* ── Page de rédaction ─────────────────────────────────── */
+#modernbb #main-content form[name="post"] .h3:not(.forum-hideable){display:none}
+#modernbb iframe[name="smilies"]{background:transparent;border:0;border-radius:var(--adwad-radius-md)}
