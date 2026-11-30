@@ -909,3 +909,96 @@
   if(document.readyState !== 'loading'){ titre(); }
   else { document.addEventListener('DOMContentLoaded', titre); }
 })();
+
+
+/* ====== LA CHATBOX : lui porter la feuille et le theme (30/11) ======
+   La chatbox est un document separe, servi dans l'iframe #frame_chatbox. Elle
+   ne charge ni hld.css ni hld.js, et son <html> n'a pas de data-theme : elle
+   restait en texte noir sur fond noir, en Times, boutons systeme compris.
+   Il n'existe pas de template Chatbox dans l'administration de ce forum, et le
+   CSS principal est a ~5 800 caracteres du plafond : on lui injecte donc
+   hld-chatbox.css, servie depuis le MEME commit que ce fichier (l'adresse est
+   deduite de notre propre src), et on lui transmet le theme. */
+(function(){
+  var moi = document.currentScript;
+  if(!moi){
+    var ss = document.querySelectorAll('script[src]');
+    for(var i=0;i<ss.length;i++){ if(ss[i].src.indexOf('hld.js')>=0){ moi=ss[i]; break; } }
+  }
+  if(!moi || !moi.src) return;
+  var feuille = moi.src.replace(/hld\.js(\?.*)?$/, 'hld-chatbox.css');
+  if(feuille === moi.src) return;
+
+  /* Le theme de la page mere fait foi ; localStorage ne sert que si l'attribut
+     n'est pas encore pose. */
+  function theme(){
+    var t = document.documentElement.getAttribute('data-theme');
+    if(t==='dark' || t==='light') return t;
+    try{ t = window.localStorage.getItem('theme'); }catch(_e){ t=null; }
+    return (t==='dark') ? 'dark' : 'light';
+  }
+
+  /* Le strict minimum, pose en ligne, pour qu'il n'y ait pas de clignotement
+     noir le temps que la feuille arrive par le reseau. */
+  var AMORCE = 'html{background:#FAFAFA}'
+    + 'html[data-theme="dark"]{background:#1C1C1C}'
+    + 'body.chatbox{background:inherit;color:#636363;font:400 11px/1.6 Karla,sans-serif}'
+    + 'html[data-theme="dark"] body.chatbox{color:#9A9A9A}';
+
+  function habiller(cadre){
+    var d;
+    try{ d = cadre.contentDocument; }catch(_e){ d=null; }
+    if(!d || !d.documentElement) return;
+    d.documentElement.setAttribute('data-theme', theme());
+    var ou = d.head || d.documentElement;
+    if(!d.getElementById('hld_cb_amorce')){
+      var a = d.createElement('style');
+      a.id = 'hld_cb_amorce';
+      a.textContent = AMORCE;
+      ou.appendChild(a);
+    }
+    if(!d.getElementById('hld_cb_feuille')){
+      var l = d.createElement('link');
+      l.id = 'hld_cb_feuille';
+      l.rel = 'stylesheet';
+      l.href = feuille;
+      ou.appendChild(l);
+    }
+  }
+
+  function surveiller(cadre){
+    habiller(cadre);
+    cadre.addEventListener('load', function(){ habiller(cadre); }, false);
+    /* Forumactif refait l'interieur de l'iframe quand on rejoint le chat, sans
+       toujours la recharger : on repasse quelques fois. habiller() ne fait
+       rien si la feuille est deja la. */
+    var n = 0;
+    var t = setInterval(function(){ habiller(cadre); if(++n > 10) clearInterval(t); }, 3000);
+  }
+
+  function chercher(){
+    var cadre = document.getElementById('frame_chatbox');
+    if(!cadre) return false;
+    surveiller(cadre);
+    return true;
+  }
+
+  if(!chercher() && window.MutationObserver){
+    var guet = new MutationObserver(function(){ if(chercher()) guet.disconnect(); });
+    guet.observe(document.documentElement, {childList:true, subtree:true});
+  }
+  document.addEventListener('DOMContentLoaded', chercher, false);
+
+  /* La bascule clair / sombre se fait sur le <html> de la page mere : on la
+     recopie dans l'iframe. L'evenement storage ne conviendrait pas, il
+     n'arrive que dans les AUTRES documents, pas dans celui qui ecrit. */
+  if(window.MutationObserver){
+    new MutationObserver(function(){
+      var cadre = document.getElementById('frame_chatbox');
+      if(!cadre) return;
+      var d;
+      try{ d = cadre.contentDocument; }catch(_e){ d=null; }
+      if(d && d.documentElement) d.documentElement.setAttribute('data-theme', theme());
+    }).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+  }
+})();
