@@ -1,0 +1,343 @@
+/* ====== LA CHATBOX (30/11) ======
+   La chatbox est un DOCUMENT SEPARE, servi dans l'iframe #frame_chatbox. Elle
+   ne charge ni hld.css ni hld.js : seulement le CSS principal. Cette feuille y
+   est injectee par hld.js, qui pose aussi data-theme sur le <html> de l'iframe.
+
+   Il n'existe pas de template Chatbox dans l'administration de ce forum (la
+   section est vide), et le CSS principal n'a plus que ~5 800 caracteres avant
+   le mur des 65 535 ou il refuse d'enregistrer sans rien dire : d'ou le
+   fichier separe.
+
+   REGLE : on ne touche pas a la mise en page. Forumactif positionne
+   #chatbox_members et #chatbox en absolu, en pixels, depuis son propre script
+   de redimensionnement. Passer en flex ou en grille le ferait ecrire par
+   dessus a chaque rafraichissement. Ici : couleurs, polices, espacements
+   interieurs, bordures et controles de formulaire. Rien d'autre. */
+
+
+/* ------ 1. Les variables que l'iframe n'a pas ------
+   Le CSS principal fournit --pg, --bl, --bx, --ch, --fi, --sep, --fn, --tx,
+   --pa, --or, --rg, --rp, --r1, --r2, --f1, --f4. Manquent --carte et --lien,
+   qui vivent dans hld.css, et toute la declinaison sombre. */
+:root{--carte:#FFFFFF;--lien:#917446;--lien-sur:#6E5729}
+:root[data-theme="dark"]{
+  --pg:#141414;
+  --bl:#1C1C1C;
+  --bx:#202020;
+  --ch:#262626;
+  --fi:#2E2E2E;
+  --sep:#262626;
+  --fn:#D6D6D6;
+  --tx:#9A9A9A;
+  --pa:#8E8E8E;
+  --or:#BEA269;
+  --rg:#C98C88;
+  --carte:#242424;
+  --lien:#C6A96F;
+  --lien-sur:#DCC18A;
+}
+
+
+/* ------ 2. Le fond ------
+   Le CSS principal peint le body en --fx, c'est-a-dire en noir : la chatbox
+   etait du texte noir sur fond noir, litteralement illisible. */
+html{background:var(--bl)}
+body.chatbox{
+  background:var(--bl);
+  color:var(--tx);
+  font:400 11px/1.6 var(--f1);
+  -webkit-font-smoothing:antialiased;
+}
+
+
+/* ------ 3. L'en-tete ------ */
+#chatbox_header td.catBottom{
+  height:30px;
+  padding:0 12px;
+  background:var(--ch);
+  border-bottom:1px solid var(--sep);
+}
+#chatbox_header a.cattitle,
+#chatbox_header a.cattitle strong{
+  font:400 10px/1 var(--f1);
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--fn);
+  text-decoration:none;
+}
+#chatbox_header a.cattitle:hover{color:var(--fn)}
+/* le nombre de connectes devient une pastille, comme celle des notifications */
+#nb-users-connected{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:16px;
+  height:16px;
+  margin-left:8px;
+  padding:0 5px;
+  border-radius:var(--rp);
+  background:var(--or);
+  color:#141414;
+  font:600 9px/1 var(--f1);
+  letter-spacing:0;
+  vertical-align:middle;
+}
+.chatbox-options,
+.chatbox-options .genmed{
+  font:400 9.5px/1.6 var(--f1);
+  letter-spacing:.04em;
+  color:var(--pa);
+}
+.chatbox-options a{color:var(--lien);text-decoration:none;transition:color .15s ease}
+.chatbox-options a:hover{color:var(--lien-sur);text-decoration:underline}
+
+
+/* ------ 4. La colonne des membres ------ */
+#chatbox_members{
+  background:var(--ch);
+  border-right:1px solid var(--sep);
+}
+#chatbox_members .member-title{
+  margin:0;
+  padding:10px 12px 6px;
+  background:none;
+  border:0;
+  font:400 9px/1 var(--f1);
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--pa);
+}
+#chatbox_members .member-title.away{
+  margin-top:6px;
+  padding-top:12px;
+  border-top:1px solid var(--sep);
+}
+#chatbox_members ul{margin:0;padding:0 0 8px;list-style:none}
+#chatbox_members ul li{
+  margin:0;
+  padding:4px 12px;
+  font:400 11px/1.5 var(--f1);
+  color:var(--tx);
+  transition:background .15s ease;
+}
+#chatbox_members ul li:hover{background:var(--fi)}
+/* Le pseudo est precede d'un "@ " pose en texte nu dans un <span>, donc
+   impossible a cibler. On eteint le span et on rallume le pseudo, puis on
+   dessine une pastille a la place : doree en ligne, grise si absent. */
+#chatbox_members ul li>span{font-size:0}
+#chatbox_members ul li .chatbox-username{font-size:11px;color:var(--fn);cursor:pointer}
+#chatbox_members ul li .chatbox-username:hover{color:var(--lien)}
+#chatbox_members ul li::before{
+  content:"";
+  display:inline-block;
+  width:5px;
+  height:5px;
+  margin-right:9px;
+  border-radius:var(--rp);
+  background:var(--or);
+  vertical-align:middle;
+}
+#chatbox_members .away-users li::before{background:var(--pa)}
+
+
+/* ------ 5. Les messages ------ */
+#chatbox{background:var(--bl);padding:4px 0}
+#chatbox p{
+  margin:0;
+  padding:5px 14px;
+  border:0;
+  font:400 11px/1.65 var(--f1);
+  color:var(--tx);
+  transition:background .15s ease;
+}
+/* Le CSS principal peint .chatbox_row_1 en #EFEFEF en dur : une bande claire
+   restait en plein theme sombre. On reprend les trois rangees a la main. */
+#chatbox p.chatbox_row_1,
+#chatbox p.chatbox_row_3{background:transparent}
+#chatbox p.chatbox_row_2{background:var(--ch)}
+#chatbox p:hover{background:var(--fi)}
+/* l'heure part a droite : elle n'a pas a couper la phrase en deux */
+#chatbox .date-and-time{
+  float:right;
+  margin-left:12px;
+  font:400 9px/1.95 var(--f1);
+  letter-spacing:.06em;
+  color:var(--pa);
+}
+#chatbox .user,
+#chatbox .user a{
+  font-weight:600;
+  color:var(--fn);
+  text-decoration:none;
+}
+#chatbox .msg{color:var(--tx)}
+#chatbox .msg a{color:var(--lien);text-decoration:none}
+#chatbox .msg a:hover{color:var(--lien-sur);text-decoration:underline}
+#chatbox .msg img{max-width:100%;height:auto;vertical-align:middle}
+/* les messages de service (arrivee, depart) : discrets, pas en vert gras */
+#chatbox p strong{font-weight:600;color:var(--fn)}
+#chatbox p.chatbox_row_3{color:var(--pa);font-style:italic}
+
+
+/* ------ 6. Le pied : la barre de saisie ------ */
+#chatbox_footer td.catBottom{
+  padding:5px 10px;
+  background:var(--ch);
+  border-top:1px solid var(--sep);
+}
+#chatbox_footer table.chatfootertable{height:auto}
+#chatbox_footer table.text-styles{border-spacing:3px}
+
+/* le "?" d'aide */
+#help-button{
+  width:20px;
+  height:20px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid var(--fi);
+  border-radius:var(--r2);
+  background:var(--bx);
+  color:var(--pa);
+  font:400 11px/1 var(--f1);
+  cursor:pointer;
+  transition:color .15s ease,border-color .15s ease;
+}
+#help-button:hover{color:var(--fn);border-color:var(--pa)}
+
+/* B / I / U / S sont des cases a cocher masquees derriere un <label
+   class="fontbutton"> : c'est le label qu'on dessine, et :checked donne
+   l'etat enfonce sans une ligne de JavaScript. */
+#chatbox_footer input.format-message{position:absolute;opacity:0;width:0;height:0}
+#chatbox_footer .fontbutton{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:20px;
+  height:20px;
+  padding:0 5px;
+  border:1px solid var(--fi);
+  border-radius:var(--r2);
+  background:var(--bx);
+  color:var(--tx);
+  font:400 11px/1 var(--f1);
+  cursor:pointer;
+  transition:background .15s ease,color .15s ease,border-color .15s ease;
+}
+#chatbox_footer .fontbutton:hover{color:var(--fn);border-color:var(--pa)}
+#chatbox_footer input.format-message:checked + .fontbutton{
+  background:var(--or);
+  border-color:var(--or);
+  color:#141414;
+}
+#chatbox_footer .fontbutton_selected,
+#chatbox_footer .fontbutton_clicked{
+  background:var(--or);
+  border-color:var(--or);
+  color:#141414;
+}
+
+/* l'intitule "Message :" */
+#chatbox_footer table.text-styles label{
+  font:400 9px/1 var(--f1);
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--pa);
+  padding-left:6px;
+}
+
+/* le champ et le bouton d'envoi */
+#chatbox_footer input.post,
+#chatbox_footer .text-field{
+  height:24px;
+  padding:0 10px;
+  border:1px solid var(--fi);
+  border-radius:var(--r2);
+  background:var(--bx);
+  color:var(--fn);
+  font:400 11px/24px var(--f1);
+  outline:0;
+  transition:border-color .15s ease;
+}
+#chatbox_footer input.post:focus{border-color:var(--or)}
+#chatbox_footer input.post::placeholder{color:var(--pa)}
+#chatbox_footer input[type="submit"]{
+  height:24px;
+  margin-left:6px;
+  padding:0 14px;
+  border:1px solid var(--or);
+  border-radius:var(--r2);
+  background:var(--or);
+  color:#141414;
+  font:600 9px/1 var(--f1);
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  cursor:pointer;
+  transition:background .15s ease,border-color .15s ease;
+}
+#chatbox_footer input[type="submit"]:hover{background:var(--lien-sur);border-color:var(--lien-sur);color:#FFF}
+
+
+/* ------ 7. L'ecran « vous etes deconnecte » ------
+   Quand la session de chat expire, Forumactif remplace la zone des messages
+   par #cb_connect_option : l'avatar, le pseudo et un bouton pour revenir. */
+#cb_connect_option{padding:18px 0 22px;text-align:center}
+#cb_connect_option .cb_connect_avatar{margin:0 auto 12px;border:1px solid var(--fi)}
+#cb_connect_option .cb_connect_name{
+  margin-bottom:14px;
+  font:400 11px/1.4 var(--f1);
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--fn);
+}
+#cb_connect_option .cb_connect_button{display:inline-block;border:0;background:none;padding:0}
+#cb_connect_option .cb_connect_button span{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  height:26px;
+  padding:0 18px;
+  border:1px solid var(--or);
+  border-radius:var(--rp);
+  background:var(--or);
+  color:#141414;
+  font:600 9px/1 var(--f1);
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  cursor:pointer;
+  transition:background .15s ease,border-color .15s ease,color .15s ease;
+}
+#cb_connect_option .cb_connect_button span:hover{
+  background:var(--lien-sur);
+  border-color:var(--lien-sur);
+  color:#FFF;
+}
+
+
+/* ------ 8. Le menu du clic droit sur un pseudo ------ */
+#chatbox_contextmenu{
+  background:var(--bx);
+  border:1px solid var(--fi);
+  border-radius:var(--r1);
+  box-shadow:0 10px 26px -12px rgba(0,0,0,.3);
+  padding:4px 0;
+}
+#chatbox_contextmenu p{
+  margin:0;
+  padding:6px 14px;
+  font:400 10.5px/1.4 var(--f1);
+  color:var(--tx);
+}
+#chatbox_contextmenu p.hover{background:var(--ch);color:var(--fn)}
+#chatbox_contextmenu a{color:inherit;text-decoration:none}
+
+
+/* ------ 9. L'ascenseur ------ */
+#chatbox::-webkit-scrollbar,
+#chatbox_members::-webkit-scrollbar{width:8px}
+#chatbox::-webkit-scrollbar-track,
+#chatbox_members::-webkit-scrollbar-track{background:transparent}
+#chatbox::-webkit-scrollbar-thumb,
+#chatbox_members::-webkit-scrollbar-thumb{background:var(--fi);border-radius:var(--rp)}
+#chatbox::-webkit-scrollbar-thumb:hover,
+#chatbox_members::-webkit-scrollbar-thumb:hover{background:var(--pa)}
