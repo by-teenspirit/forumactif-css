@@ -92,7 +92,11 @@ body.chatbox{
 .chatbox-options a:hover{color:var(--lien-sur);text-decoration:underline}
 
 
-/* ------ 4. La colonne des membres ------ */
+/* ------ 4. La colonne des membres ------
+   #tab_selector_cb est un conteneur d'onglets que Forumactif laisse vide
+   (180 x 30, au-dessus de la liste) : sans fond, il se voyait comme une
+   bande d'une teinte differente. On le fond dans la colonne. */
+#tab_selector_cb{background:var(--ch);border-right:1px solid var(--sep)}
 #chatbox_members{
   background:var(--ch);
   border-right:1px solid var(--sep);
