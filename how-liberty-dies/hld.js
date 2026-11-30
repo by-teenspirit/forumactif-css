@@ -1002,3 +1002,59 @@
     }).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
   }
 })();
+
+
+/* ====== LES NOTIFICATIONS ET LES FLECHES : ALLER AU BON MESSAGE (30/11) ======
+
+   Deux corrections mesurees sur le forum le 30 novembre.
+
+   1. Supprimer une notification refermait le panneau. Ce n'est pas un
+      rechargement : la croix porte href="#". Apres sa requete (~270 ms),
+      Forumactif REECRIT le style en ligne de #notif_list de zero, et perd au
+      passage le display:block pose a l'ouverture. On le repose.
+
+   2. « /t48-slug#807 » ne mene pas au message 807 : l'ancre n'existe que si le
+      message est sur la premiere page. Mesure : cette adresse rend la page 1
+      sans le message, tandis que « /t48-slug?view=newest » redirige vers
+      l'offset 15, ou le message est bien present. On reecrit donc l'adresse au
+      moment du clic — pas au chargement : les entrees du panneau sont posees
+      par Forumactif apres coup. */
+(function(){
+  function proche(el,sel){ while(el && el.nodeType===1){ if(el.matches && el.matches(sel)) return el; el=el.parentElement; } return null; }
+
+  /* --- 1. garder le panneau ouvert pendant une suppression --- */
+  document.addEventListener('click', function(e){
+    if(!proche(e.target,'#notif_list a.delete')) return;
+    var liste = document.getElementById('notif_list');
+    if(!liste || getComputedStyle(liste).display === 'none') return;
+    if(!window.MutationObserver) return;
+    var fin = Date.now() + 2000;
+    var obs = new MutationObserver(function(){
+      if(Date.now() > fin){ obs.disconnect(); return; }
+      if(getComputedStyle(liste).display === 'none'){ liste.style.display = 'block'; }
+    });
+    obs.observe(liste, {attributes:true, attributeFilter:['style','class']});
+    setTimeout(function(){ obs.disconnect(); }, 2100);
+  }, false);
+
+  /* --- 2. envoyer au dernier message plutot qu'en tete de sujet --- */
+  function versDernier(h){
+    if(!h || h.indexOf('view=newest') >= 0) return null;
+    var m = h.match(/^(\/t\d+)(?:p\d+)?(-[^#?]*)?/);
+    if(!m) return null;
+    return m[1] + (m[2] || '') + '?view=newest';
+  }
+  function reecrire(e){
+    var a = proche(e.target, '#notif_list .contentText a, .gwf_lastpost a.last-post-icon[href]');
+    if(!a) return;
+    var neuf = versDernier(a.getAttribute('href'));
+    /* On repose l'adresse et on laisse le navigateur suivre : pas de
+       preventDefault, donc le clic du milieu et « ouvrir dans un onglet »
+       continuent de marcher. */
+    if(neuf) a.setAttribute('href', neuf);
+  }
+  /* mousedown precede toujours le clic, y compris pour le bouton du milieu :
+     l'adresse est deja la bonne quand le navigateur decide ou aller. */
+  document.addEventListener('mousedown', reecrire, true);
+  document.addEventListener('click', reecrire, true);
+})();
