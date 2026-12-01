@@ -1443,3 +1443,7 @@ body .gwf_desc:hover::-webkit-scrollbar-thumb{background:var(--pa)}
    bascule de theme, toujours avec color:var(--sur) en blanc). La definir
    repeindrait cinq composants d'un coup : laisse en suspens, a trancher. */
 :root{--bd:var(--bx)}
+
+/* La pastille du lien messagerie, posee par hld.js. Meme dessin que celle
+   des notifications. */
+.hld_mp_pastille{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;margin-left:7px;padding:0 5px;border-radius:var(--rp);background:var(--or);color:#141414;font:600 9.5px/1 var(--f1);letter-spacing:.03em;text-transform:none;vertical-align:middle}
