@@ -8,7 +8,14 @@
 .gwf_viewtopic_img a:last-of-type{border-radius:0 var(--rp) var(--rp) 0;border-left:0}
 .gwf_participants{grid-column:1;grid-row:2;justify-self:start;display:flex;align-items:center;gap:9px;padding:0 2px}
 .gwf_participants_bulles{display:flex}
-.gwf_participant_bulle{display:block;width:24px;height:24px;border-radius:50%;background:var(--barre) center/cover no-repeat;border:1.5px solid var(--bd);margin-left:-7px}
+/* --barre et --bd n'ont jamais existe. Une variable indefinie rend la
+   propriete raccourcie INVALIDE EN ENTIER : "background: var(--barre)
+   center/cover no-repeat" emportait center, cover et no-repeat avec elle,
+   d'ou des avatars affiches en taille reelle, calles en haut a gauche et
+   repetes ; et "border: 1.5px solid var(--bd)" supprimait l'anneau qui
+   detache les bulles superposees. On passe en proprietes longues, pour
+   qu'une couleur manquante ne puisse plus emporter la geometrie. (01/12) */
+.gwf_participant_bulle{display:block;width:24px;height:24px;border-radius:50%;background-color:var(--fi);background-position:center;background-size:cover;background-repeat:no-repeat;border:1.5px solid var(--bl);margin-left:-7px}
 .gwf_participant_bulle:first-child{margin-left:0}
 .gwf_participants_nb{font:italic 400 10px var(--f2);color:var(--pa);white-space:nowrap}
 .gwf_viewtopic_titre{grid-column:2;grid-row:1/span 2;width:auto;height:100%;display:flex;flex-wrap:wrap;justify-content:flex-end;align-content:center;align-items:baseline;padding:14px 18px;margin:0}
@@ -1420,3 +1427,19 @@ body .gwf_desc::-webkit-scrollbar{width:6px}
 body .gwf_desc::-webkit-scrollbar-track{background:transparent}
 body .gwf_desc::-webkit-scrollbar-thumb{background:var(--fi);border-radius:var(--rp)}
 body .gwf_desc:hover::-webkit-scrollbar-thumb{background:var(--pa)}
+
+
+/* ====== DEUX VARIABLES FANTOMES (01/12) ======
+   --bd et --barre sont utilisees 14 fois dans cette feuille et definies
+   NULLE PART : ni ici, ni dans le CSS principal. Une variable indefinie rend
+   la declaration invalide, donc toutes ces declarations etaient silencieuses.
+
+   --bd servait partout de SURFACE : le fond de td.catBottom (la barre
+   d'actions des messages prives, qui apparaissait donc transparente au lieu
+   de blanche), celui de .sceditor-toolbar et de table.forumline. On la
+   rattache a --bx, qui suit deja le theme.
+
+   --barre, elle, est un ACCENT (onglet actif, .mainoption, le curseur du
+   bascule de theme, toujours avec color:var(--sur) en blanc). La definir
+   repeindrait cinq composants d'un coup : laisse en suspens, a trancher. */
+:root{--bd:var(--bx)}
