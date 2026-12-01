@@ -1004,21 +1004,17 @@
 })();
 
 
-/* ====== LES NOTIFICATIONS ET LES FLECHES : ALLER AU BON MESSAGE (30/11) ======
-
-   Deux corrections mesurees sur le forum le 30 novembre.
+/* ====== ALLER AU BON MESSAGE (30/11, corrige le 01/12) ======
 
    1. Supprimer une notification refermait le panneau. Ce n'est pas un
       rechargement : la croix porte href="#". Apres sa requete (~270 ms),
       Forumactif REECRIT le style en ligne de #notif_list de zero, et perd au
       passage le display:block pose a l'ouverture. On le repose.
 
-   2. « /t48-slug#807 » ne mene pas au message 807 : l'ancre n'existe que si le
-      message est sur la premiere page. Mesure : cette adresse rend la page 1
-      sans le message, tandis que « /t48-slug?view=newest » redirige vers
-      l'offset 15, ou le message est bien present. On reecrit donc l'adresse au
-      moment du clic — pas au chargement : les entrees du panneau sont posees
-      par Forumactif apres coup. */
+   2. Les liens vers un message ne menaient pas au message. La cause n'est pas
+      la pagination, comme on l'avait cru le 30 novembre, mais un decalage
+      d'ancre : Forumactif ecrit « #1332 » et le gabarit ancre « id="p1332" ».
+      Detail de la mesure dans la fonction recaler(). */
 (function(){
   function proche(el,sel){ while(el && el.nodeType===1){ if(el.matches && el.matches(sel)) return el; el=el.parentElement; } return null; }
 
@@ -1037,26 +1033,37 @@
     setTimeout(function(){ obs.disconnect(); }, 2100);
   }, false);
 
-  /* --- 2. envoyer au dernier message plutot qu'en tete de sujet --- */
-  function versDernier(h){
-    if(!h || h.indexOf('view=newest') >= 0) return null;
-    var m = h.match(/^(\/t\d+)(?:p\d+)?(-[^#?]*)?/);
-    if(!m) return null;
-    return m[1] + (m[2] || '') + '?view=newest';
+  /* --- 2. recaler l'ancre : #1332 n'existe pas, c'est #p1332 ---
+     Forumactif ecrit ses liens vers un message avec l'ancre « #1332 », mais
+     le gabarit des sujets ancre les messages en « id="p1332" », avec un p
+     devant. L'ancre demandee n'existe donc dans aucune page, et le navigateur
+     reste en haut : c'est la vraie cause des trois symptomes signales — la
+     notification, la fleche des categories, et la redirection apres avoir
+     poste. Une seule correction les regle tous les trois.
+
+     (Une passe precedente reecrivait l'adresse en ?view=newest. C'etait une
+     fausse piste : ca SUPPRIMAIT l'ancre, donc ca aggravait la fleche. Et sur
+     les notifications ca ne servait a rien, Forumactif pilotant lui-meme la
+     navigation — l'URL d'arrivee perdait le nid=N du lien.) */
+  function recaler(){
+    var h = location.hash;
+    if(!/^#\d+$/.test(h)) return;
+    var n = h.slice(1);
+    if(document.getElementById(n)) return;        /* l'ancre native existe */
+    var cible = document.getElementById('p' + n);
+    if(cible){ cible.scrollIntoView({block:'start'}); return; }
+    /* le message n'est pas sur cette page : il est sur une autre page du
+       sujet. On laisse Forumactif la trouver, une seule fois. */
+    if(location.search.indexOf('view=newest') >= 0) return;
+    if(!/^\/t\d+/.test(location.pathname)) return;
+    location.replace(location.pathname + location.search
+      + (location.search ? '&' : '?') + 'view=newest' + h);
   }
-  function reecrire(e){
-    var a = proche(e.target, '#notif_list .contentText a, .gwf_lastpost a.last-post-icon[href]');
-    if(!a) return;
-    var neuf = versDernier(a.getAttribute('href'));
-    /* On repose l'adresse et on laisse le navigateur suivre : pas de
-       preventDefault, donc le clic du milieu et « ouvrir dans un onglet »
-       continuent de marcher. */
-    if(neuf) a.setAttribute('href', neuf);
-  }
-  /* mousedown precede toujours le clic, y compris pour le bouton du milieu :
-     l'adresse est deja la bonne quand le navigateur decide ou aller. */
-  document.addEventListener('mousedown', reecrire, true);
-  document.addEventListener('click', reecrire, true);
+  /* au chargement, puis une fois les images posees : elles decalent la page */
+  if(document.readyState !== 'loading') recaler();
+  else document.addEventListener('DOMContentLoaded', recaler, false);
+  window.addEventListener('load', recaler, false);
+  window.addEventListener('hashchange', recaler, false);
 })();
 
 
