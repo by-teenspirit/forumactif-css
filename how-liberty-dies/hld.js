@@ -1058,3 +1058,102 @@
   document.addEventListener('mousedown', reecrire, true);
   document.addEventListener('click', reecrire, true);
 })();
+
+
+/* ====== LA PASTILLE DE MESSAGERIE (01/12) ======
+   Forumactif ne pose aucun compteur sur le lien messagerie de la barre : c'est
+   un <a> nu, sans classe ni identifiant. Le seul chiffre disponible est le
+   « MPs : N » du menu d'accueil (#fa_menu).
+
+   Verifie que c'est bien le nombre de MP NON LUS, et pas le total : la boite
+   annoncait 2 alors que /privmsg contient 4 messages, dont exactement 2
+   portant title="Message deja lu".
+
+   Comme #notif_unread, #fa_menu n'est PAS dans le HTML servi : Forumactif
+   l'injecte par script apres le chargement. On guette donc son apparition. */
+(function(){
+  function compte(){
+    var m = document.getElementById('fa_menu');
+    if(!m) return null;
+    var x = (m.textContent || '').replace(/\s+/g,' ').match(/MPs?\s*:\s*(\d+)/i);
+    return x ? parseInt(x[1], 10) : null;
+  }
+  function lien(){
+    var nav = document.querySelector('.hld_nav_center') || document.getElementById('hld_nav');
+    return nav ? nav.querySelector('a[href*="privmsg"]') : null;
+  }
+  function poser(){
+    var a = lien();
+    if(!a) return false;
+    var n = compte();
+    if(n === null) return false;
+    var p = a.querySelector('.hld_mp_pastille');
+    if(n <= 0){ if(p) p.parentNode.removeChild(p); return true; }
+    if(!p){
+      p = document.createElement('span');
+      p.className = 'hld_mp_pastille';
+      a.appendChild(p);
+    }
+    if(p.textContent !== String(n)) p.textContent = String(n);
+    return true;
+  }
+  if(!poser() && window.MutationObserver){
+    var guet = new MutationObserver(function(){
+      if(!poser()) return;
+      guet.disconnect();
+      /* le menu peut etre reecrit ensuite : on ne surveille plus que lui */
+      var m = document.getElementById('fa_menu');
+      if(m) new MutationObserver(poser).observe(m, {childList:true, characterData:true, subtree:true});
+    });
+    guet.observe(document.documentElement, {childList:true, subtree:true});
+  }
+  document.addEventListener('DOMContentLoaded', poser, false);
+})();
+
+
+/* ====== CITER DANS LA REPONSE RAPIDE (01/12) ======
+   Le bouton citation n'est pas casse : « ?mode=quote&p=N » rend bien un
+   formulaire mode=reply sur le bon sujet (t=48), message pre-rempli. Mais il
+   QUITTE la page pour la grande page de reponse, alors que le sujet a une
+   reponse rapide juste en dessous.
+
+   On va donc chercher le texte de la citation en arriere-plan et on l'insere
+   dans l'editeur de la reponse rapide. sceditor tient son propre etat :
+   ecrire dans le <textarea> ne suffirait pas, il faut passer par l'instance,
+   que Forumactif expose via jQuery. En cas de pepin, on laisse le lien faire
+   ce qu'il faisait avant. */
+(function(){
+  function proche(el,sel){ while(el && el.nodeType===1){ if(el.matches && el.matches(sel)) return el; el=el.parentElement; } return null; }
+
+  function editeur(){
+    var ta = document.getElementById('text_editor_textarea');
+    if(!ta || !window.jQuery) return null;
+    try{ return window.jQuery(ta).sceditor('instance') || null; }catch(_e){ return null; }
+  }
+
+  document.addEventListener('click', function(e){
+    /* on ne touche ni au clic du milieu, ni aux clics avec modificateur :
+       « ouvrir dans un nouvel onglet » doit continuer de marcher */
+    if(e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var a = proche(e.target, 'a[href*="mode=quote"]');
+    if(!a) return;
+    if(!document.getElementById('quick_reply')) return;
+    var inst = editeur();
+    if(!inst) return;
+
+    e.preventDefault();
+    var adresse = a.href;
+    fetch(adresse, {credentials:'same-origin'})
+      .then(function(r){ return r.text(); })
+      .then(function(t){
+        var d = new DOMParser().parseFromString(t, 'text/html');
+        var src = d.querySelector('form[name="post"] textarea[name="message"]');
+        if(!src || !src.value){ window.location.href = adresse; return; }
+        inst.insertText(src.value + '\n');
+        inst.focus();
+        var qr = document.getElementById('quick_reply');
+        if(qr && qr.scrollIntoView) qr.scrollIntoView({block:'center', behavior:'smooth'});
+      })
+      .catch(function(){ window.location.href = adresse; });
+  }, false);
+})();
