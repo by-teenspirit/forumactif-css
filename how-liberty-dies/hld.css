@@ -1194,7 +1194,7 @@ body .gwf_viewtopic_top{margin-top:15px}
 :root{--prof:#636363}
 [data-theme="dark"]{--prof:var(--fn)}
 body #page-body .infos-posteur .label,
-body #page-body .infos-posteur .profil_label::after{font-size:10.5px}
+body #page-body .infos-posteur .profil_label::after{font-size:10px}
 body #page-body .hld_champ_val,
 body #page-body .infos-posteur[data-type="nombre"] .hld_champ_val,
 body #page-body .infos-posteur[data-champ="citation"] .hld_champ_val{font-size:10.5px;color:var(--prof)}
