@@ -1067,35 +1067,44 @@
 })();
 
 
-/* ====== LA PASTILLE DE MESSAGERIE (01/12) ======
-   Forumactif ne pose aucun compteur sur le lien messagerie de la barre : c'est
-   un <a> nu, sans classe ni identifiant. Le seul chiffre disponible est le
-   « MPs : N » du menu d'accueil (#fa_menu).
+/* ====== LA PASTILLE DE MESSAGERIE (03/12, corrige le 01/12) ======
+   Le « MPs : N » de #fa_menu n'est PAS le nombre de MP non lus : c'est le
+   nombre total de messages stockes dans la boite. Releve du 03/12 : la boite
+   de reception contient 2 messages, tous deux marques title="Message deja
+   lu", donc zero non-lu — et le menu annonce quand meme « MPs : 2 ». Le
+   controle du 01/12 etait faux, le total d'alors coïncidait par hasard avec
+   le nombre de non-lus. C'est ce qui faisait annoncer « 5 nouveaux MP » a
+   quelqu'un qui n'en avait aucun.
 
-   Verifie que c'est bien le nombre de MP NON LUS, et pas le total : la boite
-   annoncait 2 alors que /privmsg contient 4 messages, dont exactement 2
-   portant title="Message deja lu".
+   Aucune variable de template ne donne le nombre de non-lus : ni notre
+   overall_header ni le template par defaut n'en exposent. On compte donc
+   nous-memes dans la boite de reception. Chaque ligne y porte une image
+   d'etat ; elle vaut title="Message deja lu" quand il est lu. Tout ce qui
+   n'est pas « deja lu » est un non-lu.
 
-   Comme #notif_unread, #fa_menu n'est PAS dans le HTML servi : Forumactif
-   l'injecte par script apres le chargement. On guette donc son apparition. */
+   Une requete a chaque chargement de page serait du gachis : le compte est
+   garde 90 s en sessionStorage. Et quand on est deja sur la boite de
+   reception, on lit le document sous nos yeux, sans requete du tout.
+
+   Reserve : la boite est paginee au-dela de 50 messages. Les non-lus etant
+   les plus recents, ils sont sur la premiere page. */
 (function(){
-  function compte(){
-    var m = document.getElementById('fa_menu');
-    if(!m) return null;
-    var x = (m.textContent || '').replace(/\s+/g,' ').match(/MPs?\s*:\s*(\d+)/i);
-    return x ? parseInt(x[1], 10) : null;
-  }
+  var CLE = 'hld_mp';
+  var DUREE = 90000;
+
   function lien(){
     var nav = document.querySelector('.hld_nav_center') || document.getElementById('hld_nav');
     return nav ? nav.querySelector('a[href*="privmsg"]') : null;
   }
-  function poser(){
+
+  function afficher(n){
     var a = lien();
     if(!a) return false;
-    var n = compte();
-    if(n === null) return false;
     var p = a.querySelector('.hld_mp_pastille');
-    if(n <= 0){ if(p) p.parentNode.removeChild(p); return true; }
+    if(!(n > 0)){
+      if(p) p.parentNode.removeChild(p);
+      return true;
+    }
     if(!p){
       p = document.createElement('span');
       p.className = 'hld_mp_pastille';
@@ -1104,17 +1113,76 @@
     if(p.textContent !== String(n)) p.textContent = String(n);
     return true;
   }
-  if(!poser() && window.MutationObserver){
+
+  function compter(doc){
+    var n = 0;
+    var liens = doc.querySelectorAll('#page-body a.topictitle[href*="mode=read"]');
+    for(var i = 0; i < liens.length; i++){
+      var tr = liens[i].closest ? liens[i].closest('tr') : null;
+      if(!tr) continue;
+      var img = tr.querySelector('img[title]');
+      if(!img) continue;
+      var t = img.getAttribute('title') || '';
+      if(!/d.j. lu/i.test(t)) n++;
+    }
+    return n;
+  }
+
+  function garder(n){
+    try{ sessionStorage.setItem(CLE, n + '|' + Date.now()); }catch(_e){}
+  }
+
+  function cache(){
+    var v = null;
+    try{ v = sessionStorage.getItem(CLE); }catch(_e){ return null; }
+    if(!v) return null;
+    var p = v.split('|');
+    if(p.length !== 2) return null;
+    if(Date.now() - parseInt(p[1], 10) > DUREE) return null;
+    return parseInt(p[0], 10);
+  }
+
+  function surLaBoite(){
+    if(location.pathname.indexOf('/privmsg') !== 0) return false;
+    var s = location.search || '';
+    return s.indexOf('folder=') < 0 || s.indexOf('folder=inbox') >= 0;
+  }
+
+  function relever(){
+    if(!lien()) return;
+    if(surLaBoite()){
+      var n0 = compter(document);
+      garder(n0);
+      afficher(n0);
+      return;
+    }
+    var c = cache();
+    if(c !== null){ afficher(c); return; }
+    var r = new XMLHttpRequest();
+    r.open('GET', '/privmsg?folder=inbox', true);
+    r.onload = function(){
+      if(r.status !== 200) return;
+      var d = null;
+      try{ d = new DOMParser().parseFromString(r.responseText, 'text/html'); }catch(_e){ d = null; }
+      if(!d) return;
+      var n = compter(d);
+      garder(n);
+      afficher(n);
+    };
+    r.send();
+  }
+
+  /* la barre de navigation est posee par nous : elle peut arriver apres */
+  if(!lien() && window.MutationObserver){
     var guet = new MutationObserver(function(){
-      if(!poser()) return;
+      if(!lien()) return;
       guet.disconnect();
-      /* le menu peut etre reecrit ensuite : on ne surveille plus que lui */
-      var m = document.getElementById('fa_menu');
-      if(m) new MutationObserver(poser).observe(m, {childList:true, characterData:true, subtree:true});
+      relever();
     });
     guet.observe(document.documentElement, {childList:true, subtree:true});
   }
-  document.addEventListener('DOMContentLoaded', poser, false);
+  if(document.readyState !== 'loading') relever();
+  else document.addEventListener('DOMContentLoaded', relever, false);
 })();
 
 
