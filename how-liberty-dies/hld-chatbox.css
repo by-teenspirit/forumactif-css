@@ -164,13 +164,72 @@ body.chatbox{
 #chatbox p.chatbox_row_3{background:transparent}
 #chatbox p.chatbox_row_2{background:var(--ch)}
 #chatbox p:hover{background:var(--fi)}
-/* l'heure part a droite : elle n'a pas a couper la phrase en deux */
+/* LA RANGEE EN LIGNE (04/12). Forumactif empile : un flottant a gauche pour
+   l'avatar, deux flottants a droite pour l'heure et la croix, et le pseudo
+   puis le message en blocs au milieu. Resultat, le texte tombait sous le nom
+   et l'avatar restait colle en haut.
+
+   On passe la rangee en flex, ce qui donne les trois choses d'un coup :
+   le pseudo et le message sur la meme ligne, une phrase courte centree en
+   face de l'avatar, et un message long qui s'aligne proprement en colonne au
+   lieu de repasser sous la photo. Les deux flottants de droite deviennent
+   des elements de la rangee, pousses au bout par une marge automatique.
+
+   LE CENTRAGE NE VAUT QUE POUR UNE SEULE LIGNE. Avec align-items:center,
+   l'avatar se serait centre sur TOUT le bloc : sur un pave de six lignes il
+   serait descendu au milieu, loin du pseudo. On aligne donc tout en haut et
+   on descend le texte de 3 px, la moitie de ce qui separe une ligne de 24 px
+   de l'avatar de 30. Resultat : une phrase courte tombe pile au centre de la
+   photo (mesure : 0,3 px d'ecart), et un pave garde sa premiere ligne en
+   face d'elle, l'avatar reste en haut. */
+#chatbox p{display:flex;align-items:flex-start;gap:10px}
+#chatbox .user-msg{
+  display:flex;
+  align-items:flex-start;
+  gap:6px;
+  flex:1 1 auto;
+  min-width:0;
+}
+#chatbox .user{flex:0 0 auto;padding-top:3px}
+#chatbox .msg{flex:1 1 auto;min-width:0;padding-top:3px}
+/* l'heure part au bout : elle n'a pas a couper la phrase en deux */
 #chatbox .date-and-time{
-  float:right;
-  margin-left:12px;
+  order:9;
+  float:none;
+  flex:0 0 auto;
+  margin:0 0 0 auto;
+  padding-top:3px;
   font:400 9px/1.95 var(--f1);
   letter-spacing:.06em;
   color:var(--pa);
+}
+#chatbox .cb_delete_msg{order:8;float:none;flex:0 0 auto;margin:0;padding-top:3px}
+/* L'AVATAR DU FIL (04/12). Il etait carre, et son cadre paraissait decale.
+   Le CSS principal donne a .cb-avatar une boite de 30 px de CONTENU plus
+   1 px de marge interieure et 1 px de bordure, soit 34 px dehors, dans
+   laquelle il pose une image de 30 px restee en inline : elle se cale sur la
+   ligne de base, donc 2 px plus bas, d'ou le cadre qui semble glisser.
+   L'image d'origine fait 200 x 320 et etait ecrasee en 30 x 30 (object-fit
+   vaut fill par defaut) : on la recadre au lieu de la deformer. */
+#chatbox .cb-avatar{
+  box-sizing:border-box;
+  flex:0 0 auto;
+  float:none;
+  width:30px;
+  height:30px;
+  margin:0;
+  padding:0;
+  border:1px solid var(--sep);
+  border-radius:50%;
+  overflow:hidden;
+  background:var(--fi);
+}
+#chatbox .cb-avatar img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border-radius:50%;
 }
 #chatbox .user,
 #chatbox .user a{
@@ -259,6 +318,28 @@ body.chatbox{
   transition:background .15s ease,color .15s ease,border-color .15s ease;
 }
 #chatbox_footer .fontbutton:hover{color:var(--fn);border-color:var(--pa)}
+
+/* Deux de ces boutons ne tiennent pas dans le gabarit des quatre autres
+   (04/12) :
+
+   - la couleur porte un « A » SUIVI d'une barre temoin (#divcolor-preview).
+     En inline-flex la barre devenait un second element de la rangee et se
+     retrouvait ecrasee a 0,65 px de large, d'ou le bouton qui semblait
+     coupe. Elle va sous la lettre : on passe la boite en colonne.
+   - les smileys portent une image de 21 x 20. Les 2 x 5 px de marge
+     interieure ne laissaient que 10 px : l'image etait comprimee a 8 x 18.
+
+   On leur donne 24 px au lieu de 20 et on rend sa proportion a l'image. */
+#chatbox_footer #divcolor{
+  flex-direction:column;
+  justify-content:center;
+  gap:2px;
+  min-width:24px;
+  padding:0 4px;
+}
+#chatbox_footer #divcolor-preview{width:12px;height:3px;border-radius:1px}
+#chatbox_footer #divsmilies{min-width:24px;padding:0 3px}
+#chatbox_footer #divsmilies img{width:auto;height:14px}
 #chatbox_footer input.format-message:checked + .fontbutton{
   background:var(--or);
   border-color:var(--or);
