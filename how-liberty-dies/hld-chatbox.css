@@ -12,7 +12,11 @@
    #chatbox_members et #chatbox en absolu, en pixels, depuis son propre script
    de redimensionnement. Passer en flex ou en grille le ferait ecrire par
    dessus a chaque rafraichissement. Ici : couleurs, polices, espacements
-   interieurs, bordures et controles de formulaire. Rien d'autre. */
+   interieurs, bordures et controles de formulaire. Rien d'autre.
+
+   Une seule entorse, datee du 04/12 : le bas des deux panneaux, remonte de
+   30 a 40 px pour que la barre de saisie cesse d'etre coupee. Le pourquoi et
+   la verification sont en tete de la section 6. */
 
 
 /* ------ 1. Les variables que l'iframe n'a pas ------
@@ -183,14 +187,40 @@ body.chatbox{
 #chatbox p.chatbox_row_3{color:var(--pa);font-style:italic}
 
 
-/* ------ 6. Le pied : la barre de saisie ------ */
+/* ------ 6. Le pied : la barre de saisie ------
+
+   LE DEBORDEMENT (04/12). Le champ de saisie etait coupe en bas. Ce n'est pas
+   la taille de la chatbox : c'est que Forumactif ne reserve que 25 px au pied
+   (#chatbox_footer en absolu, bottom:0, height:25px) et arrete les deux
+   panneaux a bottom:30px, alors que notre barre en demandait 48. Les 23 px de
+   trop passaient sous le bord de l'iframe, qui les rogne.
+
+   Mesure du 04/12 dans un cadre de 300 px : pied 275 -> 323, champ 287 -> 311,
+   donc 11 px du champ hors cadre.
+
+   D'ou viennent les 48 px : 24 px de champ, plus 2 x 3 px d'interstice
+   vertical de table.text-styles, plus l'interstice de la table exterieure,
+   plus 2 x 5 px de marge interieure du td, plus la bordure.
+
+   Le correctif tient en deux temps : on degraisse la barre (interstices
+   verticaux a zero, marge interieure a 4 px) pour la ramener a 40 px, puis on
+   remonte d'autant le bas des deux panneaux. C'est la seule entorse a la
+   regle « on ne touche pas a la mise en page » : elle est sans danger parce
+   que le script de redimensionnement de Forumactif n'ecrit que « top » en
+   ligne sur #chatbox_members, jamais « bottom » ni « height » (verifie).
+
+   Le pied garde height:auto plutot qu'une hauteur figee : si la barre grossit
+   un jour, elle montera d'un cheveu sur le dernier message au lieu de se
+   faire couper. Le mauvais cas est moins grave. */
+#chatbox_footer{height:auto}
+#chatbox,#chatbox_members{bottom:40px}
 #chatbox_footer td.catBottom{
-  padding:5px 10px;
+  padding:4px 10px;
   background:var(--ch);
   border-top:1px solid var(--sep);
 }
-#chatbox_footer table.chatfootertable{height:auto}
-#chatbox_footer table.text-styles{border-spacing:3px}
+#chatbox_footer table.chatfootertable{height:auto;border-spacing:0}
+#chatbox_footer table.text-styles{border-spacing:3px 0}
 
 /* le "?" d'aide */
 #help-button{
